@@ -749,15 +749,22 @@ function moves(name: string, steps: readonly (readonly [number, string])[], easi
 }
 
 /**
- * The little orange one on a snowboard, drawn in blocks about the point where the board meets the snow:
- * a wide body, two slit eyes, a stub of an arm each side, four short legs, a bobble hat.
+ * The mascot in its true proportions, the 12 by 8 grid the app itself draws: body 8 wide, arms across rows 2 and 3,
+ * square eyes at columns 3 and 8, legs at columns 2, 4, 7 and 9, one colour throughout. 80 wide, about the point
+ * `lift` below its feet; `hat` adds the bobble hat in that colour.
  */
-const RIDER =
-  `<path d="M-54 -10Q-47 -1 -38 -1H38Q47 -1 54 -10L51 -13Q45 -7 38 -7H-38Q-45 -7 -51 -13Z" fill="#6a9bcc"/>` +
-  `<path d="M-25 -20h6v14h-6zM-14 -20h6v14h-6zM8 -20h6v14h-6zM19 -20h6v14h-6z" fill="#c4633f"/>` +
-  `<path d="M-30 -60h60v41h-60zM-40 -46h10v13h-10zM30 -46h10v13h-10z" fill="#d97757"/>` +
-  `<path d="M-16 -50h6v13h-6zM10 -50h6v13h-6z" fill="#141413"/>` +
-  `<path d="M-21 -66Q-21 -88 0 -88Q21 -88 21 -66Z" fill="#c46686"/><rect x="-24" y="-68" width="48" height="9" rx="3" fill="#faf9f5"/><circle cx="0" cy="-90" r="6" fill="#faf9f5"/>`
+function trueClawd(lift = 0, hat = ''): string {
+  const u = 20 / 3
+  const box = (x: number, y: number, w: number, h: number): string =>
+    `M${r1(x * u)} ${r1(y * u - lift)}H${r1((x + w) * u)}V${r1((y + h) * u - lift)}H${r1(x * u)}Z`
+  const body = box(-4, -8, 8, 6) + box(-6, -6, 2, 2) + box(4, -6, 2, 2) + box(-4, -2, 1, 2) + box(-2, -2, 1, 2) + box(1, -2, 1, 2) + box(3, -2, 1, 2)
+  const worn =
+    hat === '' ? '' : `<path d="${box(-4, -9, 8, 1) + box(-0.5, -11, 1, 1)}" fill="#faf9f5"/><path d="${box(-3, -10, 6, 1)}" fill="${hat}"/>`
+  return `<path d="${body}" fill="#DD775B"/><path d="${box(-3, -7, 1, 1) + box(2, -7, 1, 1)}" fill="#141413"/>${worn}`
+}
+
+/** The little orange one on a snowboard, about the point where the board meets the snow, in a bobble hat. */
+const RIDER = `<path d="M-54 -10Q-47 -1 -38 -1H38Q47 -1 54 -10L51 -13Q45 -7 38 -7H-38Q-45 -7 -51 -13Z" fill="#6a9bcc"/>` + trueClawd(6, '#c46686')
 
 /**
  * Snow Day: a warm-dark night on the hill. Flat mountains, a pale moon, a long slope falling gently to the right,
@@ -871,10 +878,7 @@ export function snowDaySvg(): string {
 // ───────────────────────────── more of the little orange one ─────────────────────────────
 
 /** The little orange one alone, drawn about the point under its feet. */
-const CLAWD =
-  `<path d="M-25 -14h6v14h-6zM-14 -14h6v14h-6zM8 -14h6v14h-6zM19 -14h6v14h-6z" fill="#c4633f"/>` +
-  `<path d="M-30 -54h60v41h-60zM-40 -40h10v13h-10zM30 -40h10v13h-10z" fill="#d97757"/>` +
-  `<path d="M-16 -44h6v13h-6zM10 -44h6v13h-6z" fill="#141413"/>`
+const CLAWD = trueClawd()
 
 /** One crossing of the frame: where it starts and ends (both out of sight), what it is, and how it bobs and turns. */
 interface Pass {
@@ -978,8 +982,8 @@ export function orbitSvg(): string {
 export function deepDiveSvg(): string {
   const share = 20
   const mask =
-    `<rect x="-25" y="-49" width="50" height="22" rx="8" fill="#6a9bcc" fill-opacity=".3" stroke="#faf9f5" stroke-width="2.5"/>` +
-    `<path d="M-30 -38h-8M30 -38h6v-34" fill="none" stroke="#d4a27f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`
+    `<rect x="-25" y="-53" width="50" height="20" rx="8" fill="#6a9bcc" fill-opacity=".3" stroke="#faf9f5" stroke-width="2.5"/>` +
+    `<path d="M-27 -43h-11M27 -43h9v-30" fill="none" stroke="#d4a27f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`
   const swimmer = `<g transform="rotate(14)">${CLAWD}${mask}</g><circle cx="-58" cy="-52" r="5" fill="none" stroke="#faf9f5" stroke-opacity=".6" stroke-width="1.5"/><circle cx="-76" cy="-70" r="3.5" fill="none" stroke="#faf9f5" stroke-opacity=".5" stroke-width="1.5"/>`
   const submarine =
     `<g transform="scale(-1 1)"><path d="M-104 -34v-22M-116 -45h24" stroke="#8d887c" stroke-width="6" stroke-linecap="round"/>` +
