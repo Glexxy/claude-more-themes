@@ -1,0 +1,13 @@
+{
+  "name": "more-themes",
+  "owner": {
+    "name": "James"
+  },
+  "plugins": [
+    {
+      "name": "more-themes",
+      "source": "./plugins/more-themes",
+      "description": "20 animated backdrops for the Claude desktop app's Code tab: a snowboarding mascot, space, under the sea, Christmas Eve, plain zinc and more. /more-themes shows them. Unofficial; forked from Anthropic's theme-examples."
+    }
+  ]
+}
