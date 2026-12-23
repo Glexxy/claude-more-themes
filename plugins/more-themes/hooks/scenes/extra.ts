@@ -1088,3 +1088,236 @@ export function upAndAwaySvg(): string {
     acts.body
   return frame(acts.style, defs, body)
 }
+
+// ───────────────────────────── pixel christmas ─────────────────────────────
+
+type Block = readonly [number, number, number, number]
+
+/** Rectangles as one path: each is [x, y, width, height] in cells of `u` pixels. */
+function blocks(u: number, list: readonly Block[], fill: string, attributes = ''): string {
+  let d = ''
+  for (const [x, y, w, h] of list) d += `M${r1(x * u)} ${r1(y * u)}h${r1(w * u)}v${r1(h * u)}h${r1(-w * u)}z`
+  return `<path d="${d}" fill="${fill}"${attributes}/>`
+}
+
+const PIXEL_CLAY = '#DD775B'
+const PIXEL_SNOW = '#e3e9f4'
+const PIXEL_WHITE = '#f4f1ea'
+const PIXEL_GOLD = '#ffcf5c'
+const HAT_RED = '#C8463C'
+const HAT_BLUE = '#4C8BD6'
+const HAT_GREEN = '#3f8f5f'
+
+interface PixelPose {
+  /** Arm lift in cells, left and right: positive is up. */
+  left?: number
+  right?: number
+  /** Legs step in turn. */
+  walk?: boolean
+  /** A class that animates the right arm, and anything it holds. */
+  armClass?: string
+  held?: string
+}
+
+/**
+ * The mascot pixel for pixel, as the status bar draws it: a 12 by 8 grid, body 8 wide, arms across rows 2 and 3,
+ * eyes at columns 3 and 8, four legs, and the December bobble hat. Drawn about the point between its feet.
+ */
+function pixelClawd(u: number, hat: string, pose: PixelPose = {}): string {
+  const outer = blocks(u, [[-4, -2, 1, 2], [3, -2, 1, 2]], PIXEL_CLAY)
+  const inner = blocks(u, [[-2, -2, 1, 2], [1, -2, 1, 2]], PIXEL_CLAY)
+  const legs = pose.walk === true ? `<g class="wa">${outer}</g><g class="wb">${inner}</g>` : outer + inner
+  const arm = `<g${pose.armClass ? ` class="${pose.armClass}"` : ''}>${blocks(u, [[4, -6 - (pose.right ?? 0), 2, 2]], PIXEL_CLAY)}${pose.held ?? ''}</g>`
+  return (
+    legs +
+    blocks(u, [[-4, -8, 8, 6], [-6, -6 - (pose.left ?? 0), 2, 2]], PIXEL_CLAY) +
+    arm +
+    `<g class="bk">${blocks(u, [[-3, -7, 1, 1], [2, -7, 1, 1]], '#141413')}</g>` +
+    blocks(u, [[-4, -9, 8, 1], [-0.5, -11, 1, 1]], PIXEL_WHITE) +
+    blocks(u, [[-3, -10, 6, 1]], hat)
+  )
+}
+
+/** A pine in stacked rows of cells, with snow on the tip and on the ends of each tier. Returns the art and its top row. */
+function pixelPine(size: number, cx: number, foot: number, tiers: number, fill: string, snow: string): { art: string; top: number; mid: number } {
+  const green: Block[] = []
+  const white: Block[] = []
+  const rows = tiers * 4
+  const top = foot / size - rows - 2
+  const mid = cx / size
+  for (let tier = 0; tier < tiers; tier += 1) {
+    for (let row = 0; row < 4; row += 1) {
+      const width = 1 + 2 * row + 2 * tier
+      const y = top + tier * 4 + row
+      green.push([mid - width / 2, y, width, 1])
+      if (tier === 0 && row === 0) white.push([mid - 0.5, y, 1, 1])
+      if (row === 3) white.push([mid - width / 2, y, 2, 1], [mid + width / 2 - 2, y, 2, 1])
+    }
+  }
+  const art = blocks(size, [[mid - 0.5, top + rows, 1, 2]], '#3b2a20') + blocks(size, green, fill) + blocks(size, white, snow)
+  return { art, top, mid }
+}
+
+/**
+ * Pixel Christmas: the status-bar mascot, drawn on its own pixel grid, out in the snow at night. One hangs
+ * baubles on a lit tree, one pats a snowman into shape, and three more cross the foreground one at a time:
+ * on a sledge, carrying a present, and hauling a little tree home. A string of lights along the top, a blocky
+ * moon, and square flakes coming down. Everything is whole cells and stepped motion; only the snow glides.
+ */
+export function pixelChristmasSvg(): string {
+  const u = 10
+  const snap = (value: number): number => Math.round(value / u) * u
+  const farAt = (x: number): number => snap(hillAt(Math.floor(x / u) * u + u / 2, 730, 30, 210, 0.3))
+  const nearAt = (x: number): number => snap(hillAt(Math.floor(x / u) * u + u / 2, 790, 10, 260, 1.1))
+  const stepped = (at: (x: number) => number, fill: string, edge: string): string => {
+    let body = ''
+    let top = ''
+    for (let x = 0; x < W; x += u) {
+      const y = at(x)
+      body += `M${x} ${y}h${u}V${H}h${-u}z`
+      top += `M${x} ${y}h${u}v${u}h${-u}z`
+    }
+    return `<path d="${body}" fill="${fill}"/><path d="${top}" fill="${edge}"/>`
+  }
+
+  // Sky: four flat bands, stars on the grid, a blocky moon.
+  const sky =
+    `<rect width="${W}" height="${H}" fill="#0c111e"/>` +
+    blocks(1, [[0, 380, W, 180]], '#0f1526') + blocks(1, [[0, 560, W, 140]], '#131a2e') + blocks(1, [[0, 680, W, 320]], '#172038')
+  const steady: Block[] = []
+  const blinkA: Block[] = []
+  const blinkB: Block[] = []
+  for (let index = 0; index < 84; index += 1) {
+    const star: Block = [snap(unit(index, 611) * W), snap(150 + unit(index, 612) * 430), 6, 6]
+    if (index % 7 === 0) blinkA.push(star)
+    else if (index % 7 === 3) blinkB.push(star)
+    else steady.push(star)
+  }
+  const stars = blocks(1, steady, '#cfd8ea', ' fill-opacity=".5"') + blocks(1, blinkA, '#f4f1ea', ' class="sa"') + blocks(1, blinkB, '#f4f1ea', ' class="sb"')
+  const disc: Block[] = []
+  for (let row = -6; row < 6; row += 1) {
+    const half = Math.floor(Math.sqrt(36 - (row + 0.5) * (row + 0.5)) + 0.5)
+    disc.push([-half, row, half * 2, 1])
+  }
+  const moon = `<g transform="translate(250 270)">${blocks(u, disc, '#efe9dc')}${blocks(u, [[-3, -3, 2, 1], [1, 1, 2, 2], [-4, 2, 1, 1], [2, -4, 1, 1]], '#cfc8bc')}</g>`
+
+  // A string of lights in four swags along the top.
+  let cable = ''
+  const lit = ['', '']
+  for (let x = 0; x < W; x += u) {
+    const along = (x % 400) / 400
+    const y = 110 + snap(240 * along * (1 - along))
+    cable += `M${x} ${y}h${u}v4h${-u}z`
+    if (x % 80 === 40) {
+      const count = Math.floor(x / 80)
+      cable += `M${x + 2} ${y + 4}h6v4h-6z`
+      lit[count % 2] += `<path d="M${x} ${y + 8}h${u}v14h${-u}z" fill="${BULBS[count % BULBS.length]}"/>`
+    }
+  }
+  const lights = `<path d="${cable}" fill="#2b3550"/><g class="ba">${lit[0]}</g><g class="bb">${lit[1]}</g>`
+
+  // The far hill and its pines; the near hill with the tree, the snowman and the two at work.
+  let woods = ''
+  const stands: readonly (readonly [number, number, number])[] = [[70, 8, 3], [170, 6, 2], [560, 6, 3], [660, 8, 2], [930, 6, 2], [1040, 8, 3], [1130, 6, 2], [1520, 8, 3], [1580, 6, 2]]
+  for (const [x, size, tiers] of stands) woods += pixelPine(size, x, farAt(x) + size, tiers, '#14342c', '#93a3c2').art
+
+  const treeX = 1392
+  const tree = pixelPine(16, treeX, nearAt(treeX) + 16, 4, '#1f5a43', PIXEL_SNOW)
+  const hung: readonly (readonly [number, number])[] = [[1, 0], [2, -1], [3, 1], [5, 1], [6, -2], [7, 2], [7, -1], [9, -2], [10, 2], [10, -4], [11, 0], [11, 3], [13, -3], [13, 2], [14, 4], [14, -1], [14, -5], [15, -3], [15, 3]]
+  const baubles = ['', '']
+  hung.forEach(([row, offset], index) => {
+    baubles[index % 2] += blocks(16, [[tree.mid + offset - 0.5, tree.top + row, 1, 1]], BULBS[index % BULBS.length] ?? PIXEL_GOLD)
+  })
+  const topper =
+    blocks(16, [[tree.mid - 0.5, tree.top - 2, 1, 2], [tree.mid - 1.5, tree.top - 1, 3, 1]], PIXEL_GOLD) +
+    blocks(16, [[tree.mid - 3, tree.top - 3, 0.5, 0.5], [tree.mid + 2.5, tree.top - 2.5, 0.5, 0.5]], PIXEL_WHITE, ' class="sa"') +
+    blocks(16, [[tree.mid + 2, tree.top - 4, 0.5, 0.5], [tree.mid - 2.5, tree.top - 0.5, 0.5, 0.5]], PIXEL_WHITE, ' class="sb"')
+  const giftsAt = 1262
+  const gifts =
+    `<g transform="translate(${giftsAt} ${nearAt(giftsAt) + u})">` +
+    blocks(u, [[0, -4, 4, 4]], HAT_RED) + blocks(u, [[1.5, -4, 1, 4], [0, -2.5, 4, 0.5]], PIXEL_GOLD) +
+    blocks(u, [[4.5, -3, 3, 3]], HAT_GREEN) + blocks(u, [[5.5, -3, 1, 3]], PIXEL_WHITE) +
+    blocks(u, [[-3.5, -2, 3, 2]], HAT_BLUE) + blocks(u, [[-2.5, -2, 1, 2]], PIXEL_GOLD) +
+    '</g>'
+  const decoratorAt = 1160
+  const decorator =
+    `<g transform="translate(${decoratorAt} ${nearAt(decoratorAt) + u})">` +
+    pixelClawd(u, HAT_RED, { right: 1, armClass: 'dc', held: blocks(u, [[4.5, -8.5, 1, 1.5]], PIXEL_GOLD) }) +
+    '</g>'
+
+  const snowmanAt = 300
+  const snowman =
+    `<g transform="translate(${snowmanAt} ${nearAt(snowmanAt) + u})">` +
+    blocks(u, [[-5.5, -6.5, 3.5, 0.5], [2, -6.5, 3.5, 0.5], [-5.5, -7.5, 0.5, 1], [5, -7.5, 0.5, 1]], '#8a6b45') +
+    blocks(u, [[-3, -4, 6, 4], [-2, -7, 4, 3], [-1.5, -9.5, 3, 2.5]], PIXEL_WHITE) +
+    blocks(u, [[-1, -9, 0.5, 0.5], [0.5, -9, 0.5, 0.5], [-0.25, -5.75, 0.5, 0.5], [-0.25, -3, 0.5, 0.5]], '#141413') +
+    blocks(u, [[0, -8.25, 1.5, 0.5]], '#f07a5a') +
+    blocks(u, [[-2, -7.5, 4, 0.75], [1, -7, 1, 2]], HAT_RED) +
+    blocks(u, [[-2, -10.5, 4, 1], [-1.25, -12, 2.5, 1.5]], '#3d4660') +
+    '</g>'
+  const builderAt = 440
+  const builder =
+    `<g transform="translate(${builderAt} ${nearAt(builderAt) + u})"><g class="hp"><g transform="scale(-1 1)">` +
+    pixelClawd(u, HAT_GREEN, { right: 1, armClass: 'pat', held: blocks(u, [[6, -7.5, 1.5, 1.5]], PIXEL_WHITE) }) +
+    '</g></g></g>'
+
+  // Three crossings along the front, one at a time.
+  const sledge =
+    blocks(u, [[-9, -1, 17, 1], [8, -2, 1, 1], [9, -3, 1, 1], [-6, -2, 1, 1], [4, -2, 1, 1]], '#8a6b45') +
+    blocks(u, [[-8, -3, 15, 1]], '#b07f1e') +
+    blocks(u, [[-8, -7, 4, 4]], HAT_RED) + blocks(u, [[-6.5, -7, 1, 4]], PIXEL_GOLD) +
+    `<g transform="translate(20 -30)">${pixelClawd(u, HAT_BLUE, { right: 1 })}</g>`
+  const carrier =
+    pixelClawd(u, HAT_RED, { left: 5, right: 5, walk: true }) +
+    blocks(u, [[-5, -15, 10, 4]], HAT_GREEN) + blocks(u, [[-0.5, -15, 1, 4]], PIXEL_WHITE)
+  const hauler =
+    `<g transform="translate(-60 0)">${pixelClawd(u, HAT_GREEN, { walk: true })}</g>` +
+    blocks(u, [[0, -5.2, 3.5, 0.4]], '#8d887c') +
+    blocks(u, [[3, -1, 14, 1], [3, -2, 1, 1], [2, -3, 1, 1], [6, -2, 1, 1], [13, -2, 1, 1]], '#8a6b45') +
+    blocks(u, [[4, -3, 12, 1]], '#b07f1e') +
+    pixelPine(8, 100, -22, 2, '#1f5a43', PIXEL_SNOW).art
+  const share = 26
+  const acts = passes(
+    [
+      { from: [-220, 880], to: [1820, 880], art: sledge, lift: bob(share, 12, 3) },
+      { from: [1820, 880], to: [-220, 880], art: carrier },
+      { from: [1900, 880], to: [-320, 880], art: hauler },
+    ],
+    96,
+    share,
+  )
+
+  // Snow: three sheets of square flakes, each drawn twice so the fall never shows a seam.
+  const sheet = (count: number, salt: number, size: number, opacity: number, cls: string): string => {
+    const flakes: Block[] = []
+    for (let index = 0; index < count; index += 1) {
+      const x = snap(unit(index, salt) * W)
+      const y = snap(unit(index, salt + 1) * H)
+      flakes.push([x, y, size, size], [x, y - H, size, size])
+    }
+    return blocks(1, flakes, PIXEL_WHITE, ` class="${cls}" fill-opacity="${opacity}"`)
+  }
+  const snow = sheet(46, 701, 6, 0.55, 'f2') + sheet(30, 711, 8, 0.7, 'f3') + sheet(34, 721, 10, 0.9, 'f1')
+
+  const style =
+    acts.style +
+    '.f1{animation:fall 28s linear infinite}.f2{animation:fall 44s linear infinite}.f3{animation:fall 35s linear infinite}@keyframes fall{to{transform:translateY(1000px)}}' +
+    '.ba{animation:bl 2.4s steps(1) infinite}.bb{animation:bl 2.4s steps(1) -1.2s infinite}@keyframes bl{0%,49.9%{opacity:1}50%,100%{opacity:.3}}' +
+    '.sa{animation:st 5s steps(1) infinite}.sb{animation:st 5s steps(1) -2.5s infinite}@keyframes st{0%,59.9%{opacity:.9}60%,100%{opacity:.25}}' +
+    '.wa{animation:wk .5s steps(1) infinite}.wb{animation:wk .5s steps(1) -.25s infinite}@keyframes wk{0%,49.9%{transform:translateY(-5px)}50%,100%{transform:none}}' +
+    '.bk{transform-box:fill-box;transform-origin:50% 50%;animation:bk 5.2s infinite}@keyframes bk{0%,92%,98%,100%{transform:none}94%,96%{transform:scaleY(.15)}}' +
+    '.dc{animation:dc 6s steps(1) infinite}@keyframes dc{0%,39.9%{transform:none}40%,54.9%{transform:translateY(-10px)}55%,79.9%{transform:translateY(-20px)}80%,89.9%{transform:translateY(-10px)}90%,100%{transform:none}}' +
+    '.pat{animation:pat 8s steps(1) infinite}@keyframes pat{0%,59.9%,65%,69.9%,75%,79.9%,85%,100%{transform:none}60%,64.9%,70%,74.9%,80%,84.9%{transform:translateY(-10px)}}' +
+    '.hp{animation:hp 9s infinite}@keyframes hp{0%,88%,100%{transform:none}90%{transform:translateY(4px)}94%{transform:translateY(-22px)}98%{transform:translateY(2px)}}'
+
+  const body =
+    '<g shape-rendering="crispEdges">' +
+    sky + stars + moon + lights +
+    stepped(farAt, '#1c2740', '#6f80a3') + woods +
+    stepped(nearAt, '#27345a', '#b9c6de') + tree.art + `<g class="ba">${baubles[0]}</g><g class="bb">${baubles[1]}</g>` + topper + gifts + decorator + snowman + builder +
+    blocks(1, [[0, 870, W, 130]], '#2d3a60') + blocks(1, [[0, 870, W, u]], '#cfd8ea') +
+    acts.body +
+    snow +
+    '</g>'
+  return frame(style, '', body)
+}

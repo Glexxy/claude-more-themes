@@ -40,6 +40,10 @@ These three previews show every pass at once. In the app only one is on screen a
 
 ![Christmas Eve](previews/christmas-preview.png)
 
+Pixel Christmas: the little pixel mascot out in the snow, trimming the tree and building a snowman, while others cross on a sledge, with a present, and hauling a tree home. They cross one at a time; the picture shows all three.
+
+![Pixel Christmas](previews/pixel-christmas-preview.png)
+
 **Plain.** Horizon (Cyan and Violet on the card, five more colours by name), Zinc Grid, Dot Matrix.
 
 **Space, cyberpunk, retro.** Ringed Giant, Night City, Circuit, Laser Dusk, Supergraphic, Supergraphic Night.

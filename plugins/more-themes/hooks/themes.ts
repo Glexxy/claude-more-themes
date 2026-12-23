@@ -13,6 +13,7 @@ import {
   laserDuskSvg,
   nightCitySvg,
   christmasSvg,
+  pixelChristmasSvg,
   snowDaySvg,
   orbitSvg,
   deepDiveSvg,
@@ -132,6 +133,14 @@ export const THEMES: readonly Theme[] = [
     window: 'dark',
     glass: { blur: 0, tint: '#1a1816', opacity: 0.34 },
     scene: upAndAwaySvg,
+  },
+  {
+    id: 'pixel-christmas',
+    title: 'Pixel Christmas',
+    blurb: 'The status-bar mascot out in the snow: trimming the tree, building a snowman, and sledging past under a string of lights.',
+    window: 'dark',
+    glass: { blur: 0, tint: '#0c111e', opacity: 0.34 },
+    scene: pixelChristmasSvg,
   },
   {
     id: 'christmas',
